@@ -625,8 +625,8 @@ describe("models", () => {
   test("choicesOf takes this app's agent on this machine; the client asks /api/agents with the app token", async () => {
     const body = {
       agents: [
-        { id: "david/web-slides/writer", peer: "david", runtime: "codex", modelOptions: [{ value: "codex/basic", runtime: "codex", tier: "basic", model: "x" }] },
-        { id: "web-slides/writer", runtime: "claude", modelOptions: [...CHOICES.options, { value: "david:codex/basic", runtime: "codex", tier: "basic", model: "x", machine: "david" }] },
+        { id: "studio/web-slides/writer", peer: "studio", runtime: "codex", modelOptions: [{ value: "codex/basic", runtime: "codex", tier: "basic", model: "x" }] },
+        { id: "web-slides/writer", runtime: "claude", modelOptions: [...CHOICES.options, { value: "studio:codex/basic", runtime: "codex", tier: "basic", model: "x", machine: "studio" }] },
       ],
     };
     expect(choicesOf(body, "web-slides/writer")).toEqual(CHOICES);
@@ -677,7 +677,7 @@ describe("models", () => {
       f.set("model", model);
       return f;
     };
-    for (const bad of ["claude", "Claude/advanced", "david:codex/basic", "codex/", "/x", "a/b/c", "codex/adv anced"]) expect(code(() => parseDeckForm(fd(bad)))).toBe("model_invalid");
+    for (const bad of ["claude", "Claude/advanced", "studio:codex/basic", "codex/", "/x", "a/b/c", "codex/adv anced"]) expect(code(() => parseDeckForm(fd(bad)))).toBe("model_invalid");
     expect(parseDeckForm(fd("")).model).toBeNull();
     expect(parseDeckForm(fd("codex/intermediate")).model).toBe("codex/intermediate");
     expect(parseMessageModel({ text: "x" })).toBeUndefined();
@@ -696,7 +696,7 @@ describe("models", () => {
     expect(await created.json()).toEqual({ ok: false, error: "model_invalid", detail: "codex/advanced" });
     expect(store.decks().length).toBe(0);
     const deck = await written(slides);
-    for (const model of ["david:codex/intermediate", "codex/basic", "codex/advanced"]) {
+    for (const model of ["studio:codex/intermediate", "codex/basic", "codex/advanced"]) {
       const r = await call(`/api/decks/${deck.id}/messages`, "POST", { id: deck.id }, jsonBody({ text: "x", model }));
       expect(r.status).toBe(400);
       expect(((await r.json()) as { error: string }).error).toBe("model_invalid");
