@@ -17,8 +17,25 @@
         var l = q.get("lang") || get("web-slides.lang") ||
           ((navigator.languages || [navigator.language]).find(function (x) { return /^(zh|en)/i.test(x); }) || "en");
         d.lang = /^zh/i.test(l) ? "zh-CN" : "en";
+        // The panel's accent (docs/ui-kit.md#accent): ?accent=<light>.<dark>, kept for the next visit.
+        // A package's entry URL carries no {accent} today, so this mostly reads the saved value or nothing.
+        var re = /^[0-9a-f]{6}\.[0-9a-f]{6}$/i, a = q.get("accent");
+        if (a && re.test(a)) { try { localStorage.setItem("space.accent", a); } catch (e) {} }
+        else a = get("space.accent");
+        if (a && re.test(a)) {
+          var c = a.split("."), st = document.createElement("style");
+          st.textContent = ":root{--accent:#" + c[0] + "}" +
+            '@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--accent:#' + c[1] + "}}" +
+            ':root[data-theme="dark"]{--accent:#' + c[1] + "}";
+          document.head.appendChild(st);
+        }
       })();
     </script>
+    <!-- Space Tiles (docs/ui-kit.md in ai-space): the app's copy of the kit (style.css imports kit.css
+         into layer kit), the Space's current /_space/ui.css in layer space, the app's rules in layer app.
+         Bun's HTML import moves the stylesheet, so the layer order is fixed here first, and the Space's
+         URL is added by script (the bundler would try to resolve it). A 404 on the app's own port is ignored. -->
+    <script>(function(){var s=document.createElement("style");s.textContent='@layer kit, space, app;@import url("/_space/ui.css") layer(space);';document.head.appendChild(s)})()</script>
     <link rel="stylesheet" href="./style.css" />
     <!-- Time in use for the panel (docs/usage.md). Added at run time: the bundler cannot resolve /_space/. -->
     <script>(function(){var s=document.createElement("script");s.src="/_space/usage.js";s.defer=true;document.head.appendChild(s)})()</script>
@@ -26,21 +43,146 @@
     <script>(function(){var s=document.createElement("script");s.src="/_space/feedback.js";s.defer=true;document.head.appendChild(s)})()</script>
   </head>
   <body>
-    <!-- Full-bleed: the bar and main fill the window; nothing frames the app. -->
-    <header class="bar">
-      <img class="logo" src="../icon.svg" alt="" />
-      <h1 data-i18n="title"></h1>
-      <div class="prefs">
-        <div class="seg" role="group" id="langs">
-          <button type="button" data-lang="zh" lang="zh-CN">中</button>
-          <button type="button" data-lang="en" lang="en">EN</button>
+    <!-- The kit's shell: the decks on the left, the deck or the form in the middle, the conversation on
+         the right. Below 1200px the conversation is a drawer, below 960px the decks too (body classes). -->
+    <div class="sp-app">
+      <nav class="sp-tile sp-side" id="side">
+        <div class="sp-brand">
+          <span class="sp-logo logo-img" aria-hidden="true"><img src="../icon.svg" alt="" width="32" height="32" /></span>
+          <div class="sp-brand-txt"><strong data-i18n="title"></strong><span class="sp-brand-sub" id="deck-count"></span></div>
+          <button type="button" class="sp-icon-btn sp-side-close" id="side-close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
-        <button type="button" class="theme" id="theme"></button>
+        <div class="sp-search" role="search">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <label class="sp-sr" for="search" data-i18n="search_label"></label>
+          <input id="search" type="search" autocomplete="off" />
+        </div>
+        <button type="button" class="sp-btn new-btn" id="new"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="new"></span></button>
+        <div class="sp-side-scroll" id="decks"></div>
+        <div class="sp-side-foot">
+          <div class="sp-seg sm" role="group" id="langs">
+            <button type="button" data-lang="zh" lang="zh-CN">中</button>
+            <button type="button" data-lang="en" lang="en">EN</button>
+          </div>
+          <button type="button" class="sp-btn ghost sm" id="theme"></button>
+        </div>
+      </nav>
+
+      <div class="sp-work" id="work">
+        <main class="sp-center" id="main">
+          <div class="sp-mbar">
+            <button type="button" class="sp-icon-btn" id="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+            <strong data-i18n="title"></strong>
+            <button type="button" class="sp-icon-btn" id="m-convo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1-4.4A7.5 7.5 0 1 1 20 12.5Z"/></svg></button>
+          </div>
+
+          <header class="sp-head">
+            <div class="head-title">
+              <h1 id="head-title"></h1>
+              <div class="sp-head-sub" id="head-sub"></div>
+            </div>
+            <div class="sp-head-actions" id="actions" hidden>
+              <button type="button" class="sp-btn sp-only-mid" id="convo-toggle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1-4.4A7.5 7.5 0 1 1 20 12.5Z"/></svg><span data-i18n="tab_convo"></span></button>
+              <a class="sp-btn" id="download"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg><span data-i18n="download"></span></a>
+              <button type="button" class="sp-btn" id="delete"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7"/></svg><span data-i18n="delete"></span></button>
+              <a class="sp-btn-ink" id="present" target="_blank" rel="noopener noreferrer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg><span data-i18n="present"></span></a>
+            </div>
+            <div class="sp-head-actions confirm" id="confirm" role="group" hidden>
+              <span class="confirm-ask" data-i18n="delete_ask"></span>
+              <button type="button" class="sp-btn" id="delete-no" data-i18n="cancel"></button>
+              <button type="button" class="sp-btn-danger" id="delete-yes" data-i18n="delete_yes"></button>
+            </div>
+          </header>
+
+          <div class="stage-box" id="stage-box" hidden>
+            <section class="sp-tile stage" id="stage">
+              <div class="stage-note" id="stage-note" role="status"></div>
+              <iframe id="frame" hidden title="" sandbox="allow-scripts allow-popups allow-modals"></iframe>
+            </section>
+          </div>
+
+          <form class="sp-tile new-form" id="form" hidden novalidate>
+            <div class="sp-banner" id="form-notice" role="status" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5M12 16v.01"/></svg><span class="grow" id="form-notice-text"></span></div>
+            <div class="sp-field">
+              <label for="f-topic" data-i18n="f_topic"></label>
+              <textarea class="sp-textarea" name="topic" id="f-topic" rows="7" required aria-describedby="e-topic"></textarea>
+              <p class="sp-err" id="e-topic" role="alert" hidden></p>
+            </div>
+            <fieldset class="sp-field" id="f-style" aria-describedby="e-style">
+              <legend class="lbl" data-i18n="f_style"></legend>
+              <div class="choices">
+                <label class="choice"><input type="radio" name="style" value="A" /><span class="thumb thumb-a" aria-hidden="true"><i></i><b></b><s></s></span><span class="txt"><b data-i18n="style_a"></b><small data-i18n="style_a_note"></small></span></label>
+                <label class="choice"><input type="radio" name="style" value="B" /><span class="thumb thumb-b" aria-hidden="true"><i></i><b></b><s></s></span><span class="txt"><b data-i18n="style_b"></b><small data-i18n="style_b_note"></small></span></label>
+              </div>
+              <p class="sp-err" id="e-style" role="alert" hidden></p>
+            </fieldset>
+            <div class="sp-field">
+              <label for="f-audience" data-i18n="f_audience"></label>
+              <input class="sp-input" type="text" name="audience" id="f-audience" maxlength="200" aria-describedby="e-audience" />
+              <p class="sp-err" id="e-audience" role="alert" hidden></p>
+            </div>
+            <div class="form-row">
+              <fieldset class="sp-field">
+                <legend class="lbl" data-i18n="f_slides"></legend>
+                <div class="sp-seg in-tile radios">
+                  <label><input type="radio" name="slides" value="8" /><span data-i18n="slides_8"></span></label>
+                  <label><input type="radio" name="slides" value="12" checked /><span data-i18n="slides_12"></span></label>
+                  <label><input type="radio" name="slides" value="20" /><span data-i18n="slides_20"></span></label>
+                </div>
+              </fieldset>
+              <fieldset class="sp-field">
+                <legend class="lbl" data-i18n="f_lang"></legend>
+                <div class="sp-seg in-tile radios">
+                  <label><input type="radio" name="lang" value="zh" /><span>中文</span></label>
+                  <label><input type="radio" name="lang" value="en" /><span>English</span></label>
+                </div>
+              </fieldset>
+            </div>
+            <div class="sp-field model-field">
+              <label for="f-model" data-i18n="model"></label>
+              <!-- The model pick: a native select laid over a quiet label in the kit's field look (app.ts paints both). -->
+              <span class="sp-select model-chip"><span class="model-label" aria-hidden="true"></span><select name="model" id="f-model" aria-describedby="e-model"></select></span>
+              <p class="sp-err" id="e-model" role="alert" hidden></p>
+            </div>
+            <div class="sp-field">
+              <span class="lbl" data-i18n="f_files"></span>
+              <label class="sp-btn file-pick" id="f-files-pick"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.6a2 2 0 0 1-2.8-2.8L15.4 7"/></svg><span data-i18n="f_files_pick"></span><input type="file" name="files" id="f-files" multiple aria-describedby="f-files-note e-files" accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.md,.markdown,.txt,.pdf,image/*,text/plain,text/markdown,application/pdf" /></label>
+              <ul class="chips" id="f-files-list" hidden></ul>
+              <span class="sp-hint" id="f-files-note" data-i18n="f_files_note"></span>
+              <p class="sp-err" id="e-files" role="alert" hidden></p>
+            </div>
+            <div class="form-actions">
+              <p class="sp-err" id="form-error" role="alert" hidden></p>
+              <button type="submit" class="sp-btn-ink" id="f-submit" data-i18n="f_submit"></button>
+            </div>
+          </form>
+        </main>
+
+        <aside class="sp-tile sp-aside" id="convo" aria-labelledby="convo-title" hidden>
+          <div class="sp-aside-head">
+            <h2 class="sp-tt" id="convo-title"><span class="sp-sq" aria-hidden="true"></span><span data-i18n="agent"></span></h2>
+            <button type="button" class="sp-icon-btn sp-aside-close" id="convo-close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="model-row">
+            <span class="sp-select model-chip"><span class="model-label" aria-hidden="true"></span><select id="c-model"></select></span>
+            <p class="sp-hint" id="c-model-note" hidden></p>
+          </div>
+          <div class="sp-aside-body" id="messages"></div>
+          <form class="composer" id="composer">
+            <ul class="chips" id="c-files-list" hidden></ul>
+            <div class="sp-composer">
+              <label class="sp-icon-btn file-pick attach" id="c-attach"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.6a2 2 0 0 1-2.8-2.8L15.4 7"/></svg><input type="file" id="c-files" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.md,.markdown,.txt,.pdf,image/*,text/plain,text/markdown,application/pdf" /></label>
+              <textarea id="c-text" rows="2"></textarea>
+              <button type="button" class="sp-btn sm" id="c-stop" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg><span data-i18n="stop"></span></button>
+              <button type="submit" class="sp-send" id="c-send"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+            </div>
+            <p class="sp-err" id="c-error" role="alert" hidden></p>
+            <p class="sp-hint" id="c-hint" hidden></p>
+          </form>
+        </aside>
       </div>
-    </header>
-    <main>
-      <p id="message" data-i18n="loading"></p>
-    </main>
+    </div>
+    <div class="sp-scrim" id="scrim"></div>
     <script type="module" src="./app.ts"></script>
   </body>
 </html>

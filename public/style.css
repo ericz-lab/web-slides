@@ -1,65 +1,194 @@
-/* Colors are tokens: change them here. The dark set is written twice, for "follow the system"
-   and for the theme button's explicit choice (docs/app-spec.md#app-pages in ai-space). */
-:root {
-  color-scheme: light;
-  --bg: #f7f7f8;
-  --surface: #ffffff;
-  --text: #18181b;
-  --muted: #6b7280;
-  --border: #e4e4e7;
-  --accent: #4f46e5;
-  --on-accent: #ffffff;
-  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-  line-height: 1.5;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #111113;
-    --surface: #1c1c1f;
-    --text: #ececef;
-    --muted: #9ca3af;
-    --border: #2e2e33;
-    --accent: #818cf8;
-    --on-accent: #111113;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #111113;
-  --surface: #1c1c1f;
-  --text: #ececef;
-  --muted: #9ca3af;
-  --border: #2e2e33;
-  --accent: #818cf8;
-  --on-accent: #111113;
+/*
+ * Web Slides on the Space Tiles kit (docs/ui-kit.md in ai-space). The tokens and the sp- classes come
+ * from the kit: this app's copy (kit.css, layer kit), then the Space's current /_space/ui.css (layer
+ * space, added by the page at run time), then the rules below (layer app). The rules here use the
+ * kit's tokens and define no colour of their own, except the two style thumbnails, which show the
+ * decks' own colours in both themes. Type sizes are 12, 15 and 28 only.
+ */
+@layer kit, space, app;
+@import "./kit.css" layer(kit);
+
+@layer app {
+
+/* ---- small shared bits */
+.ic { width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round }
+.grow { flex:1;min-width:0 }
+img, video, canvas { max-width:100% }
+:where(main, section, article, div, aside, form) { min-width:0 }
+
+/* ---- left column: brand, search, 新建, the decks by day, language and theme */
+.logo-img { background:none;overflow:hidden }
+.logo-img img { display:block;width:100%;height:100% }
+.sp-brand-sub:empty { display:none }
+.new-btn { flex:none;width:100%;margin-top:10px }
+.new-btn .ic { width:14px;height:14px;stroke-width:2 }
+.sp-nitem { justify-content:flex-start;outline-offset:-2px }
+.sp-nitem .nl { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+/* A deck's state at the right of its row, always with its word: running is ink, failed is red. */
+.sp-nitem .st { display:inline-flex;align-items:center;gap:5px;flex:none;font-size:12px;font-weight:400;color:var(--muted) }
+.sp-nitem .st.run { color:var(--ink) }
+.sp-nitem .st.bad { color:var(--bad-tx) }
+.sp-nitem .st .sp-dot { width:7px;height:7px }
+.sp-dot.run, .sp-badge.run::before { animation:pulse 2.4s ease-in-out infinite }
+@keyframes pulse { 50% { opacity:.3 } }
+.side-empty { padding:12px 10px;font-size:12px;color:var(--muted) }
+.sp-side-foot { flex-wrap:wrap }
+.sp-side-foot .sp-btn .ic { width:14px;height:14px }
+
+/* ---- the heading: title, one muted line, the actions (one ink button: 放映) */
+.head-title { min-width:0;flex:1 1 320px }
+.head-title h1 { overflow-wrap:anywhere }
+.sp-head-sub { align-items:center;gap:6px 12px }
+.sp-head-sub .sep { color:var(--faint) }
+.sp-head-actions { flex-wrap:wrap }
+.sp-head-actions .ic { width:14px;height:14px }
+.sp-head-actions .sp-btn-ink .ic { fill:currentColor;stroke-width:1.2 }
+.sp-head-actions a[aria-disabled="true"] { background:var(--pill);color:var(--faint);pointer-events:none;cursor:not-allowed }
+.confirm-ask { color:var(--ink);margin-right:4px }
+
+/* ---- the deck: one 16:9 tile, the iframe clipped to its radius */
+.stage { position:relative;display:flex;width:100%;aspect-ratio:16 / 9;overflow:hidden }
+.stage iframe { display:block;width:100%;height:100%;border:0;background:var(--clear) }
+.stage-note { flex:1;display:flex;align-items:center;min-width:0;overflow:auto }
+.stage-note .sp-state { width:100%;max-width:560px }
+.stage-note .sp-state h2 { font-size:15px }
+.stage-note .sp-state p.sp-fig { color:var(--ink);line-height:1 }
+.stage-note .last { max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px }
+.stage-note .sp-banner { width:100%;align-items:center;flex-wrap:wrap }
+.stage-note .sp-banner > .ic { color:var(--bad-tx) }
+.stage-note .sp-banner p { color:var(--ink);line-height:1.6 }
+.stage-note .sp-banner .why { display:block;margin-top:2px;font-size:12px;color:var(--bad-tx);overflow-wrap:anywhere }
+/* Wide: the column is the window's height and the tile is as large as 16:9 allows within it. */
+@media (min-width:960px) {
+  .sp-center.deck { display:grid;grid-template-rows:auto minmax(0,1fr);height:calc(100vh - 24px);height:calc(100dvh - 24px) }
+  .sp-center.deck .stage-box { container-type:size;min-height:0;display:grid;place-items:center }
+  .sp-center.deck .stage { width:min(100cqw, calc(100cqh * 16 / 9));max-height:100cqh }
 }
 
-/* Phone-safe defaults: nothing may widen the page past the screen. */
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--text); overflow-x: hidden; overflow-wrap: anywhere; }
-img, video, canvas, svg { max-width: 100%; height: auto; }
-pre { overflow-x: auto; }
-table { display: block; max-width: 100%; overflow-x: auto; }
-/* A grid or flex child shrinks below its content's width only with min-width: 0. */
-:where(main, section, article, div) { min-width: 0; }
-button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ---- the new-deck form: one tile, centred in the column with its heading */
+.sp-center:not(.deck) > .sp-head { width:100%;max-width:720px;margin-inline:auto }
+.new-form { display:flex;flex-direction:column;gap:18px;width:100%;max-width:720px;margin-inline:auto;padding:20px;container-type:inline-size }
+fieldset.sp-field { margin:0;padding:0;border:0 }
+fieldset.sp-field > legend { padding:0;margin-bottom:6px;font-size:12px;color:var(--muted) }
+.sp-field > .lbl { font-size:12px;color:var(--muted) }
+.sp-input[aria-invalid="true"], .sp-textarea[aria-invalid="true"], .model-chip.invalid, .file-pick.invalid { border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad) }
+.new-form .sp-err { margin:0 }
+/* The two styles as cards, each with a thumbnail in the decks' own colours. :has() marks the chosen one;
+   .checked (set by app.ts) where :has() is missing. */
+.choices { display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px }
+.choice { position:relative;display:flex;gap:12px;align-items:center;padding:10px;border-radius:var(--r-well);background:var(--well);cursor:pointer }
+.choice:hover { background:var(--hover) }
+.choice.checked, .choice:has(input:checked) { background:var(--accent-wash);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--clear)) }
+.choice:has(input:focus-visible) { outline:2px solid var(--focus);outline-offset:2px }
+.choice input { position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer }
+fieldset[aria-invalid="true"] .choice { box-shadow:inset 0 0 0 1px var(--bad) }
+.choice .txt { display:flex;flex-direction:column;gap:2px;min-width:0 }
+.choice .txt b { font-weight:500;color:var(--ink) }
+.choice .txt small { font-size:12px;line-height:1.5;color:var(--muted) }
+.thumb { flex:none;position:relative;width:96px;height:54px;border-radius:var(--r-mark);overflow:hidden;box-shadow:0 0 0 1px rgba(0, 0, 0, .12) }
+.thumb i, .thumb b, .thumb s { position:absolute;display:block;text-decoration:none }
+.thumb-a { background:#1d1813 }
+.thumb-a i { width:64px;height:44px;right:-18px;top:-16px;border-radius:50%;background:#c4703a;filter:blur(12px);opacity:.85 }
+.thumb-a b { left:8px;top:7px;font:500 26px/1 "Songti SC", "Noto Serif SC", Georgia, "Times New Roman", serif;color:#efe3cc;letter-spacing:-.02em }
+.thumb-a b::before { content:"Aa" }
+.thumb-a s { left:9px;bottom:8px;width:28px;height:2px;background:rgba(239, 227, 204, .55) }
+.thumb-b { background:#f3f1ec;background-image:linear-gradient(rgba(0, 0, 0, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, .08) 1px, transparent 1px);background-size:12px 12px }
+.thumb-b i { left:0;top:0;bottom:0;width:34px;background:#002fa7 }
+.thumb-b b { left:41px;top:9px;font:300 22px/1 "Helvetica Neue", Helvetica, Arial, sans-serif;color:#111111;letter-spacing:-.03em }
+.thumb-b b::before { content:"Aa" }
+.thumb-b s { left:42px;bottom:9px;width:20px;height:2px;background:#002fa7 }
+@container (max-width:560px) { .choices { grid-template-columns:minmax(0, 1fr) } }
+.form-row { display:flex;flex-wrap:wrap;gap:18px 24px }
+/* The kit's segmented control made of radio buttons, so the form posts them as they are. */
+.sp-seg.radios { align-self:flex-start;flex-wrap:wrap;max-width:100% }
+.sp-seg.radios label { position:relative;display:flex }
+.sp-seg.radios input { position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer }
+.sp-seg.radios span { display:flex;align-items:center;height:28px;padding:0 12px;border-radius:var(--r-pill);color:var(--muted);white-space:nowrap }
+.sp-seg.radios label:hover span { color:var(--ink) }
+.sp-seg.radios input:checked + span { background:var(--surface);color:var(--ink);box-shadow:var(--knob-shadow) }
+.sp-seg.radios input:focus-visible + span { outline:2px solid var(--focus);outline-offset:2px }
+.model-field .model-chip { max-width:360px }
+.file-pick { position:relative;align-self:flex-start;cursor:pointer }
+.file-pick input { position:absolute;width:1px;height:1px;opacity:0;overflow:hidden }
+.file-pick:focus-within { outline:2px solid var(--focus);outline-offset:2px }
+.file-pick .ic { width:14px;height:14px }
+/* The general error sits beside the button, so it never pushes the button away. */
+.form-actions { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 12px;padding-top:2px }
+.form-actions .sp-err { flex:1 1 200px }
 
-/* Full-bleed: the page is the app. The bar and main reach every edge and are split by a 1px
-   rule; never put padding, a border, a radius or a shadow around the app as a whole. */
-body { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.bar { display: flex; align-items: center; gap: 0.75rem; min-height: 56px; padding: 0.5rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border); }
-.bar .logo { width: 28px; height: 28px; border-radius: 7px; }
-.bar h1 { flex: 1; margin: 0; font-size: 1.05rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-main { padding: 1.5rem 1rem; }
-a { color: var(--accent); }
+/* ---- the model pick: a native select (accessible, the phone's own picker) over a label in the kit's select look */
+.model-chip { position:relative;display:flex;align-items:center;gap:8px;padding-right:32px }
+.model-chip .model-label { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.model-chip::after { content:"";position:absolute;right:14px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg) }
+.model-chip:hover { border-color:var(--muted) }
+.model-chip:focus-within { outline:2px solid var(--focus);outline-offset:2px }
+/* 16px: iOS does not zoom into the picker. */
+.model-chip select { position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font-size:16px }
+.model-chip.disabled { color:var(--faint) }
+.model-chip.disabled select { cursor:not-allowed }
 
-/* The language switch (中 / EN) and the theme button (system → light → dark). */
-.prefs { display: flex; align-items: center; gap: 0.5rem; flex: none; }
-.seg { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: 8px; }
-.seg button { min-width: 36px; height: 32px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-.theme { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 8px; background: transparent; }
-.theme svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* ---- chosen attachments: one chip each with its own remove button */
+.chips { display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none }
+.chip { display:inline-flex;align-items:center;gap:2px;max-width:100%;height:28px;padding:0 2px 0 10px;border-radius:var(--r-pill);background:var(--pill);color:var(--ink);font-size:12px }
+.chip .name { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.chip button { display:inline-grid;place-items:center;flex:none;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--clear);color:var(--muted) }
+.chip button:hover { background:var(--rule-strong);color:var(--ink) }
+.chip svg { width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round }
+
+/* ---- right column: the writer, its model, the conversation, the composer */
+.sp-aside-head .sp-tt { flex:none }
+.model-row { display:flex;flex-direction:column;gap:6px;padding:0 16px 10px }
+.sp-aside-body { padding-top:8px }
+.msg { display:flex;flex-direction:column;gap:4px;min-width:0 }
+.msg.user { align-items:flex-end }
+.msg.user .sp-msg-me { white-space:pre-wrap }
+.msg .meta, .msg .files { max-width:88%;font-size:12px;color:var(--muted);text-align:right;overflow-wrap:anywhere }
+.msg .who { font-size:12px;color:var(--muted) }
+.msg .step { font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.msg details { display:flex;flex-direction:column;gap:4px }
+.msg summary { width:max-content;max-width:100%;font-size:12px;color:var(--muted);cursor:pointer }
+.msg summary:hover { color:var(--ink) }
+.msg details[open] > :not(summary) { margin-top:4px }
+.msg .note { font-size:12px;color:var(--muted) }
+.msg .note.bad { color:var(--bad-tx) }
+.msg.agent > .md { color:var(--ink) }
+.composer { display:flex;flex-direction:column;gap:8px;padding:12px;border-top:1px solid var(--line) }
+.composer.drop { background:var(--accent-wash) }
+.composer .sp-composer { padding:0;border:0 }
+.composer .attach { flex:none;width:40px;height:40px }
+.composer .attach.disabled { color:var(--faint);pointer-events:none }
+.composer #c-stop { flex:none;height:40px }
+.composer .sp-err, .composer .sp-hint { margin:0 }
+.sp-send .ic { width:18px;height:18px;stroke-width:2 }
+
+/* ---- Markdown (the agent's text) */
+.md { overflow-wrap:anywhere;line-height:1.6 }
+.md > :first-child { margin-top:0 } .md > :last-child { margin-bottom:0 }
+.md h1, .md h2, .md h3, .md h4 { margin:12px 0 4px;font-size:15px;font-weight:500 }
+.md p { margin:6px 0 } .md ul, .md ol { margin:6px 0;padding-left:22px } .md li { margin:2px 0 }
+.md code { padding:1px 5px;border-radius:var(--r-mark);background:var(--pill);font:12px/1.4 var(--font-mono) }
+.md pre { margin:8px 0;padding:10px 12px;border-radius:var(--r-well);background:var(--pill);overflow-x:auto }
+.md pre code { padding:0;background:var(--clear) }
+.md blockquote { margin:6px 0;padding-left:10px;border-left:3px solid var(--line);color:var(--muted) }
+.md a { color:var(--ink);text-underline-offset:3px }
+.md table { display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;font-size:12px }
+.md th, .md td { padding:3px 8px;border:1px solid var(--line);text-align:left }
+.md hr { margin:10px 0;border:0;border-top:1px solid var(--line) }
+
+/* ---- narrow */
+@media (max-width:959px) {
+  .sp-mbar strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+}
+@media (max-width:759px) {
+  .sp-head { align-items:center }
+  .sp-seg.radios span { height:40px }
+  .model-chip, .composer .sp-send { height:44px }
+  .composer .sp-send { width:44px }
+  .composer .attach { width:44px;height:44px }
+  .composer #c-stop { height:44px }
+  .composer { padding-bottom:max(12px, env(safe-area-inset-bottom)) }
+  .new-form { padding:16px }
+  .stage-note .sp-state { padding:20px 16px;gap:6px }
+}
+@media (prefers-reduced-motion:reduce) { .sp-dot.run, .sp-badge.run::before { animation:none } }
+}
