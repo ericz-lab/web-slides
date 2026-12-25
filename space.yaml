@@ -2,7 +2,7 @@
 # (docs/app-packages.md, spec 2). Change it here, then `space app build web-slides`.
 spec: 2
 name: web-slides
-version: 0.1.10
+version: 0.1.11
 title: Web Slides
 description: Describe a talk and an agent writes a web slide deck you can present, in a magazine or a Swiss style. Built on the open-source skill guizang-ppt-skill by op7418 (github.com/op7418/guizang-ppt-skill, AGPL-3.0).
 icon: icon.svg
