@@ -614,6 +614,8 @@ function paintHead(deck: Deck | null, running: boolean, since: number) {
   if (!deck) {
     title.textContent = t("form_title");
     sub.innerHTML = `<span>${escapeHtml(t("form_sub"))}</span>`;
+    // The sentence is the form's, not a name for the system bar.
+    delete sub.dataset.spaceItem;
     $("#actions").hidden = true;
     $("#confirm").hidden = true;
     return;
@@ -624,10 +626,14 @@ function paintHead(deck: Deck | null, running: boolean, since: number) {
   const badge = running
     ? `<span class="sp-badge run" title="${escapeHtml(has ? t("changing") : t("writing"))}">${escapeHtml(t(has ? "mark_changing" : "mark_running"))} · <span data-since="${since}">${clock(since)}</span></span>`
     : deck.status === "failed" ? `<span class="sp-badge bad">${escapeHtml(t("mark_failed"))}</span>` : "";
+  sub.dataset.spaceItem = "";
   sub.innerHTML = `<span>${escapeHtml(bits.join(" · "))}</span>${badge}`;
   const present = $<HTMLAnchorElement>("#present");
   const download = $<HTMLAnchorElement>("#download");
   for (const a of [present, download]) a.setAttribute("aria-disabled", String(!has));
+  // A link has no `disabled` the system bar could follow: until there is a deck it is not told of them.
+  if (has) { present.dataset.spaceItem = "main"; download.dataset.spaceItem = ""; }
+  else for (const a of [present, download]) delete a.dataset.spaceItem;
   present.href = has ? `present/${deck.id}/` : "#";
   download.href = has ? `api/decks/${deck.id}/download` : "#";
   $("#actions").hidden = S.confirming;
@@ -1263,6 +1269,15 @@ function setFormDefaults() {
   paintChoices();
   paintFiles();
 }
+// In the system bar the panel's language and theme hold, and change while the page is open; they are not saved.
+addEventListener("space-bar", (e) => {
+  const panel = (e as CustomEvent<{ lang: Lang; theme: Theme }>).detail;
+  const turned = lang !== panel.lang;
+  lang = panel.lang;
+  theme = panel.theme;
+  if (turned) paint();
+  else paintChrome();
+});
 
 window.addEventListener("hashchange", route);
 setInterval(paintList, 60_000);

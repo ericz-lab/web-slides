@@ -32,6 +32,9 @@ img, video, canvas { max-width:100% }
 .sp-dot.run, .sp-badge.run::before { animation:pulse 2.4s ease-in-out infinite }
 @keyframes pulse { 50% { opacity:.3 } }
 .side-empty { padding:12px 10px;font-size:12px;color:var(--muted) }
+/* Under the system bar the brand and the heading are folded: no gap is left where they stood. */
+:root[data-bar="space"] .sp-brand { padding-block:0 }
+:root[data-bar="space"] .sp-center > .sp-head { margin-bottom:-12px !important }
 .sp-side-foot { flex-wrap:wrap }
 .sp-side-foot .sp-btn .ic { width:14px;height:14px }
 
